@@ -119,10 +119,32 @@ static void program_tests(void)
     assert(arena.used == mark);
 }
 
+static void product_scratch_test(void)
+{
+    enum { LIMBS = 144 };
+    uint32_t a[LIMBS], b[LIMBS];
+    for (unsigned i = 0; i < LIMBS; ++i) {
+        a[i] = UINT32_MAX - i;
+        b[i] = (i % 5 == 0) ? UINT32_MAX : 0;
+    }
+    b[LIMBS - 1] = 1;
+    OccInt left = {0, a, LIMBS, true}, right = {0, b, LIMBS, false};
+    uint32_t reference_memory[2 * LIMBS], constrained_memory[2 * LIMBS];
+    OccArena reference = {.data = (unsigned char *)reference_memory, .capacity = sizeof reference_memory};
+    OccArena constrained = {.data = (unsigned char *)constrained_memory, .capacity = sizeof constrained_memory};
+    OccInt expected, actual;
+    assert(occu_product(&reference, left, right, 0, &expected) == OCC_OK);
+    assert(occu_product(&constrained, left, right, 128, &actual) == OCC_OK);
+    assert(occu_equal(expected, actual) && constrained.used == sizeof constrained_memory);
+    assert(occu_product(&constrained, left, right, 128, &actual) == OCC_MEMORY);
+    assert(occu_equal(expected, actual));
+}
+
 int main(void)
 {
     pack_tests();
     program_tests();
+    product_scratch_test();
     OccInt result;
     assert(occu_native(OCC_ADD, occu_u64(UINT64_MAX), occu_u64(1), &result) == OCC_OVERFLOW);
     assert(occu_native(OCC_DIV, occu_u64(1), occu_u64(0), &result) == OCC_DIVZERO);

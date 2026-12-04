@@ -1,5 +1,9 @@
 name: Verify
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '24 3 * * 0'
 jobs:
   hosted:
     strategy:
@@ -7,6 +11,7 @@ jobs:
         include:
           - {os: ubuntu-latest, cc: gcc, cli: "ON"}
           - {os: ubuntu-latest, cc: clang, cli: "ON"}
+          - {os: ubuntu-24.04-arm, cc: gcc, cli: "ON"}
           - {os: macos-latest, cc: clang, cli: "ON"}
           - {os: windows-latest, cc: cl, cli: "OFF"}
     runs-on: ${{ matrix.os }}
@@ -23,6 +28,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: make all test audit audit-native
       - run: make wasm
+      - run: node tests/wasm.mjs
       - run: |
           for file in src/runtime/runtime.c src/arithmetic/*.c src/core/*.c; do
             clang --analyze -std=c17 -Iinclude -Xanalyzer -analyzer-output=text "$file"
@@ -35,10 +41,36 @@ jobs:
       - run: cmake --build build/sanitized --parallel
       - run: ctest --test-dir build/sanitized --output-on-failure
       - run: |
+          if [ "${{ github.event_name }}" = schedule ]; then
+            set -- -max_total_time=120 -timeout=5 -rss_limit_mb=1024
+          else
+            set -- -runs=2500 -timeout=5 -rss_limit_mb=1024
+          fi
           for target in expression bytecode pack integer arguments; do
             mkdir -p "build/corpus/$target"
             if [ -d "tests/fuzz/corpus/$target" ]; then
               cp "tests/fuzz/corpus/$target/"* "build/corpus/$target/"
             fi
-            "build/sanitized/fuzz_$target" -seed=3264 -runs=2500 -max_len=4096 "build/corpus/$target"
+            "build/sanitized/fuzz_$target" -seed=3264 "$@" -max_len=4096 "build/corpus/$target"
           done
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: occu-fuzz-reproducers
+          path: |
+            crash-*
+            timeout-*
+            leak-*
+            oom-*
+
+  arm-benchmark:
+    if: github.event_name == 'schedule' || github.event_name == 'push'
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 benchmarks/run.py > benchmark-aarch64.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-aarch64
+          path: benchmark-aarch64.txt

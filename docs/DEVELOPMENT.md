@@ -39,3 +39,30 @@ Hybrid calibration tests the 4-bit and full supported operand domains separately
 Configure fuzzing with `cmake -S . -B build/fuzz -DCMAKE_C_COMPILER=clang -DOCCU_CLI=OFF -DOCCU_SANITIZERS=ON -DOCCU_FUZZ=ON` and build that directory. The five targets are `fuzz_expression`, `fuzz_bytecode`, `fuzz_pack`, `fuzz_integer`, and `fuzz_arguments`. Copy a seed corpus from `tests/fuzz/corpus` into a writable build directory before mutation runs. For example, `build/fuzz/fuzz_bytecode -seed=3264 -runs=5000 -max_len=4096 build/fuzz/corpus/bytecode`. Keep minimized regression inputs in the corresponding seed directory.
 
 The [API contracts](API.md) cover ownership, resource limits, and errors. `python3 build.py --test` includes an external consumer linked against `occu_core`. The CI workflow adds GCC, Clang, Windows hosted-core, macOS, wasm build, sanitizer, fuzz, and static-analysis jobs. Runtime verification on Windows and macOS remains open until CI runs. Performance counter profiling, MemorySanitizer, SIMD, parallel evaluation, and new multiplication algorithms remain follow-up work.
+
+## Source-review refresh
+
+Reproduce the expanded sweep with `python3 benchmarks/run.py` or `python3 benchmarks/run.py --cc clang`. Pass `--table-bits 4` or `--table-bits 12` to change the in-memory lookup domain and report its table footprint. Raw 8-bit sweep samples are available for [GCC](benchmark-refresh-gcc.txt) and [Clang](benchmark-refresh-clang.txt). Both runs used the same x86-64 host. The ARM CI job publishes a separate benchmark artifact when it runs.
+
+### VM investigation
+
+Both benchmark evaluators use the program compiled with optimization disabled. The direct evaluator validates and traverses the postorder IR. The VM verifies and executes register bytecode. Verification also has a standalone timing series with the same iteration count. The long sample uses 512 terms, 128 evaluations per batch, and one VM register. The short sample uses 256 evaluations. The built-in backend comparisons exclude parsing and the configurable engine callback.
+
+A separate experimental build replaced the forwarding register with direct register-file loads and stores. It kept verification and arena handling intact. Both variants ran three times with GCC and Clang. Median of the three batch medians follows, in nanoseconds.
+
+| Compiler | Workload | Forwarding | Direct register stores |
+| --- | --- | ---: | ---: |
+| GCC | Short | 46,235 | 38,076 |
+| GCC | Long | 1,967,151 | 2,009,483 |
+| Clang | Short | 24,502 | 23,739 |
+| Clang | Long | 969,681 | 1,003,009 |
+
+The GCC long run with forwarding measured 1,494,189 ns for direct IR and 163,640 ns for standalone VM verification. On Clang those figures were 708,613 ns and 204,467 ns. Standalone timings isolate phases but cannot assign the entire gap to a particular branch or instruction. Hardware branch and cache counters were unavailable. The direct-store experiment left the long workload slightly slower on both compilers, so production keeps forwarding and verification.
+
+### Multiplication and cache measurements
+
+The sweep compares schoolbook and thresholds 128, 136 and 144. It samples balanced and 8:1 shapes and records arena allocations and peak bytes per variant. At 128 balanced limbs, threshold 128 won against schoolbook in the fresh runs on this host. It used 4,116 arena bytes at peak including the result, compared with 1,024 for schoolbook. At 512 balanced limbs the threshold candidates traded time against allocation count, and neither higher threshold won consistently across GCC and Clang. The portable default stays at 128 pending measurements on a second architecture.
+
+The wide-power series compares direct scalar calls with repeated engine calls using the same two input values. The engine series includes memoization lookup and returning the result. It excludes priming and reports timed hits and misses separately. Both recorded engine series had 2,304 hits and zero misses. The empty-cache series remains separate and includes one clock interval per operation, with each cache reset outside that interval. Native remained selected for the measured 4-, 8- and 12-bit in-memory domains.
+
+The WASM smoke test exercises native wide arithmetic, a lookup calculation, division by zero, and buffered input through the host imports. The new CI coverage runs the smoke test, adds native ARM hosted tests, and includes CLI and pack tests on macOS. Full Windows CLI execution remains unverified. Scheduled fuzz jobs have a 120-second campaign limit per target, a five-second per-input timeout, and a 1 GiB RSS limit.

@@ -77,7 +77,7 @@ if(BUILD_TESTING)
         target_link_options(occu_test PRIVATE -fsanitize=address,undefined)
     endif()
     add_test(NAME arithmetic COMMAND occu_test)
-    if(TARGET occu AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CROSSCOMPILING)
+    if(TARGET occu AND (CMAKE_SYSTEM_NAME STREQUAL "Linux" OR APPLE) AND NOT CMAKE_CROSSCOMPILING)
         find_package(Python3 COMPONENTS Interpreter QUIET)
         if(Python3_Interpreter_FOUND)
             add_test(NAME differential COMMAND ${Python3_EXECUTABLE}

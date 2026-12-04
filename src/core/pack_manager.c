@@ -429,7 +429,7 @@ OccError oap_execute(OapManager *m, OccOp op, OccInt a, OccInt b, OccInt *out)
 bool oap_hybrid(OapManager *m, OccOp op, OccInt a, OccInt b, OccInt *out)
 {
     if (!m || !m->host || !m->host->clock_ns || op < OCC_ADD || op > OCC_MUL) return false;
-    uint64_t x, y, offset;
+    uint64_t x = 0, y = 0, offset = 0;
     unsigned skip, n, index = (unsigned)(op - OCC_ADD);
     OapSlot *s = select(m, index, a, b, &x, &y, false);
     if (!s || !s->verified || !s->view || s->header.wrapping ||

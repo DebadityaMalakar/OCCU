@@ -44,6 +44,17 @@ def samples():
             yield f"{value} * -0x100000001", value * -0x100000001
             yield f"{value} / {dense}", value // dense
             yield f"(-{value}) % {dense}", -(value % dense)
+    for width, narrow in ((257, 17), (4097, 33), (4353, 137), (4609, 513)):
+        a = (1 << width) | 1
+        b = (1 << narrow) - 1
+        yield f"(-0x{a:x}) * 0x{b:x}", -a * b
+        for rem in (0, 1, b - 1):
+            dividend = -(a * b + rem)
+            yield f"({dividend}) / {b}", -a
+            yield f"({dividend}) % {b}", -rem
+    for zero in ("-0", "-0x0", "-0b0", "-(2^128-2^128)"):
+        yield f"({zero}) * -5", 0
+        yield f"({zero}) % -7", 0
     yield "20001!", "error: execution limit exceeded"
     yield "2^18446744073709551616", "error: execution limit exceeded"
     yield "(-1)^18446744073709551617", -1

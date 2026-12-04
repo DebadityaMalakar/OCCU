@@ -15,6 +15,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cc", default=os.environ.get("CC", "cc"))
     parser.add_argument("--flags", default="-O3")
+    parser.add_argument("--table-bits", type=int, choices=(4, 8, 12), default=8)
     args = parser.parse_args()
     subprocess.run(["make", "-B", "BUILD=build/measurement", f"CC={args.cc}",
                     f"CFLAGS={args.flags}", "all"], cwd=ROOT, stdout=sys.stderr, check=True)
@@ -31,9 +32,12 @@ def main():
             if key.strip() == "model name":
                 print("cpu_model", value.strip())
                 break
-    print("command build/measurement/occu --startup aggressive --benchmark", flush=True)
-    subprocess.run(["build/measurement/occu", "--startup", "aggressive", "--benchmark"],
-                   cwd=ROOT, check=True)
+    command = ["build/measurement/occu", "--startup", "aggressive", "--benchmark",
+               "--table-bits", str(args.table_bits)]
+    if args.table_bits == 12:
+        command.extend(["--memory-budget", "128M"])
+    print("command", shlex.join(command), flush=True)
+    subprocess.run(command, cwd=ROOT, check=True)
 
 
 if __name__ == "__main__":
