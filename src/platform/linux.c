@@ -3,7 +3,7 @@
 
 #if defined(__x86_64__) && !defined(__ILP32__)
 enum { SYS_READ = 0, SYS_WRITE = 1, SYS_OPENAT = 257, SYS_CLOSE = 3, SYS_MAP = 9, SYS_UNMAP = 11, SYS_CLOCK = 228, SYS_EXIT = 231, SYS_PREAD = 17, SYS_PWRITE = 18,
-       SYS_USAGE = 98, SYS_ADVISE = 28, SYS_STATX = 332, SYS_MINCORE = 27, SYS_DENTS = 217, SYS_MKDIRAT = 258, SYS_RENAMEAT = 264, SYS_UNLINKAT = 263 };
+       SYS_USAGE = 98, SYS_ADVISE = 28, SYS_STATX = 332, SYS_MINCORE = 27, SYS_DENTS = 217, SYS_MKDIRAT = 258, SYS_RENAMEAT = 264, SYS_UNLINKAT = 263, LINUX_O_DIRECTORY = 1 << 16 };
 static long kernel(long n, long a, long b, long c, long d, long e, long f)
 {
     register long arg4 __asm__("r10") = d;
@@ -18,7 +18,7 @@ __asm__(".text\n.globl _start\n_start:\n"
         "and $-16,%rsp\ncall occu_linux_start\nud2\n");
 #elif defined(__aarch64__) && !defined(__ILP32__)
 enum { SYS_READ = 63, SYS_WRITE = 64, SYS_OPENAT = 56, SYS_CLOSE = 57, SYS_MAP = 222, SYS_UNMAP = 215, SYS_CLOCK = 113, SYS_EXIT = 94, SYS_PREAD = 67, SYS_PWRITE = 68,
-       SYS_USAGE = 165, SYS_ADVISE = 233, SYS_STATX = 291, SYS_MINCORE = 232, SYS_DENTS = 61, SYS_MKDIRAT = 34, SYS_RENAMEAT = 38, SYS_UNLINKAT = 35 };
+       SYS_USAGE = 165, SYS_ADVISE = 233, SYS_STATX = 291, SYS_MINCORE = 232, SYS_DENTS = 61, SYS_MKDIRAT = 34, SYS_RENAMEAT = 38, SYS_UNLINKAT = 35, LINUX_O_DIRECTORY = 1 << 14 };
 static long kernel(long n, long a, long b, long c, long d, long e, long f)
 {
     register long x0 __asm__("x0") = a;
@@ -214,7 +214,7 @@ static void remove_file(const char *path)
 
 static bool scan(const char *dir, bool (*visit)(void *, const char *), void *context)
 {
-    long fd = kernel(SYS_OPENAT, -100, (long)(uintptr_t)dir, 0200000, 0, 0, 0);
+    long fd = kernel(SYS_OPENAT, -100, (long)(uintptr_t)dir, LINUX_O_DIRECTORY, 0, 0, 0);
     if (fd < 0) return false;
     unsigned char data[2048];
     bool good = true, more = true;

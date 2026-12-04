@@ -67,7 +67,10 @@ def main():
               signed=True, wrapping=True)
         individual = root / "individual"
         run("--generate-pack", "--bits", 3, "--operator", "mul", "--pack-directory", individual)
-        assert "mul.bin" in run("--list-packs", "--pack-directory", individual)
+        generated = individual / "3bit" / "mul.bin"
+        assert generated.is_file(), f"generator did not create {generated}"
+        listing = run("--list-packs", "--pack-directory", individual)
+        assert str(generated) in listing, f"pack discovery omitted {generated}: {listing!r}"
         assert run("--pack-directory", individual, "--precision", 3, "--mode", "lookup", "7*6") == "42\n"
         assert "does not support" in run("--pack-directory", individual, "--precision", 3,
                                           "--mode", "lookup", "7+6", status=1)
