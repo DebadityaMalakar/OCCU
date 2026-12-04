@@ -1,0 +1,55 @@
+add native repeated dependent batch median_ns=936109 p95_ns=950263
+batch_ops_per_second 35004470
+add lookup repeated dependent batch median_ns=1431856 p95_ns=1471411
+batch_ops_per_second 22884982
+add native random throughput batch median_ns=1170251 p95_ns=1175468
+batch_ops_per_second 28000830
+add lookup random throughput batch median_ns=1925696 p95_ns=2277223
+batch_ops_per_second 17016185
+subtract native repeated dependent batch median_ns=936249 p95_ns=936847
+batch_ops_per_second 34999236
+subtract lookup repeated dependent batch median_ns=3135430 p95_ns=3159033
+batch_ops_per_second 10450879
+subtract native random throughput batch median_ns=1097212 p95_ns=1097966
+batch_ops_per_second 29864784
+subtract lookup random throughput batch median_ns=3374849 p95_ns=3389812
+batch_ops_per_second 9709471
+multiply native repeated dependent batch median_ns=979513 p95_ns=1046235
+batch_ops_per_second 33453358
+multiply lookup repeated dependent batch median_ns=1416578 p95_ns=1509716
+batch_ops_per_second 23131800
+multiply native random throughput batch median_ns=960723 p95_ns=961728
+batch_ops_per_second 34107646
+multiply lookup random throughput batch median_ns=1449175 p95_ns=1450476
+batch_ops_per_second 22611485
+parse+encode batch median_ns=80846 p95_ns=84329
+VM batch median_ns=76694 p95_ns=79541
+wide power uncached batch median_ns=95422 p95_ns=97028
+configured engine wide power batch median_ns=37661 p95_ns=43115
+direct IR evaluation batch median_ns=46820 p95_ns=46976
+empty memoization cache batch median_ns=167361 p95_ns=173122
+multiply limbs=16 schoolbook batch median_ns=8376 p95_ns=8605
+multiply limbs=16 threshold-128 batch median_ns=8352 p95_ns=8441
+multiply limbs=32 schoolbook batch median_ns=28702 p95_ns=37953
+multiply limbs=32 threshold-128 batch median_ns=28706 p95_ns=28741
+multiply limbs=64 schoolbook batch median_ns=120046 p95_ns=123745
+multiply limbs=64 threshold-128 batch median_ns=120055 p95_ns=124988
+multiply limbs=128 schoolbook batch median_ns=423077 p95_ns=431883
+multiply limbs=128 threshold-128 batch median_ns=420346 p95_ns=422017
+multiply limbs=256 schoolbook batch median_ns=1725121 p95_ns=1734497
+multiply limbs=256 threshold-128 batch median_ns=1306491 p95_ns=1310248
+multiply limbs=512 schoolbook batch median_ns=7009956 p95_ns=7387095
+multiply limbs=512 threshold-128 batch median_ns=3587622 p95_ns=3788070
+benchmark_checksum 10806504259765377963
+startup_ns 34649615
+table_generation_ns 1201638
+table_bytes 135696
+cache_bytes 1047200
+cache_hits 2302
+cache_misses 2
+cache_evictions 0
+hybrid_lookup_mask 0
+combined_arena_peak_upper_bound_bytes 1208996
+temporary_volume_bytes 29979154
+allocation_count 72015
+cpu_feature_mask 27

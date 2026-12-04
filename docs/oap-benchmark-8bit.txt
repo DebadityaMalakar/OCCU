@@ -1,0 +1,47 @@
+ADD
+cold_window_first_lookup_ns 1031383
+warm_window_batch_ns 362986
+native sequential batch_ns 338314
+pack sequential batch_ns 693487
+native random batch_ns 340396
+pack random batch_ns 633770
+SUB
+cold_window_first_lookup_ns 8244
+warm_window_batch_ns 299489
+native sequential batch_ns 300043
+pack sequential batch_ns 1217161
+native random batch_ns 334573
+pack random batch_ns 24305478
+MUL
+cold_window_first_lookup_ns 2574
+warm_window_batch_ns 239731
+native sequential batch_ns 256862
+pack sequential batch_ns 867154
+native random batch_ns 356261
+pack random batch_ns 15879826
+DIV
+cold_window_first_lookup_ns 2166
+warm_window_batch_ns 223848
+native sequential batch_ns 276283
+pack sequential batch_ns 761411
+native random batch_ns 275749
+pack random batch_ns 14206028
+ADD alternating_backend_batch_ns 283432
+SUB alternating_backend_batch_ns 263872
+MUL alternating_backend_batch_ns 272642
+DIV alternating_backend_batch_ns 268445
+checksum 1
+process_minor_fault_delta 11455
+process_major_fault_delta 0
+pack_count 1
+pack_virtual_bytes 65536
+pack_resident_mapping_bytes 65536
+pack_cached_buffer_bytes 0
+pack_budget_bytes 67108864
+pack_lookups 98308
+pack_window_hits 87191
+pack_window_misses 11117
+pack_mappings 11117
+pack_evictions 0
+pack_mapping_ns 10257621
+pack_verification_ns 1007602
