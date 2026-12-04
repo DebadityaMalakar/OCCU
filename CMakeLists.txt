@@ -15,16 +15,24 @@ set(OCCU_CORE
     src/core/expression.c src/core/engine.c src/core/pack.c src/core/pack_manager.c)
 add_library(occu_portable INTERFACE)
 target_include_directories(occu_portable INTERFACE include)
-if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang" AND NOT MSVC)
     target_compile_options(occu_portable INTERFACE -Wall -Wextra -Wpedantic)
     if(OCCU_NATIVE)
         target_compile_options(occu_portable INTERFACE -march=native)
     endif()
 endif()
 
-add_library(occu_core STATIC ${OCCU_CORE} src/runtime/compiler.c)
+add_library(occu_core STATIC ${OCCU_CORE})
 target_link_libraries(occu_core PUBLIC occu_portable)
-if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+# Hosted MSVC builds resolve compiler-generated memory calls through the CRT.
+# The Windows CLI has its own entry point and links without default libraries.
+if(NOT MSVC OR (WIN32 AND OCCU_CLI))
+    target_sources(occu_core PRIVATE src/runtime/compiler.c)
+endif()
+if(MSVC AND WIN32 AND OCCU_CLI)
+    set_source_files_properties(src/runtime/compiler.c PROPERTIES COMPILE_OPTIONS /Oi-)
+endif()
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang" AND NOT MSVC)
     target_compile_options(occu_core PRIVATE -ffreestanding -fno-builtin -fno-stack-protector)
 endif()
 if(OCCU_CLI AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND
