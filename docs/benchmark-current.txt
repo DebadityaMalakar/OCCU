@@ -1,0 +1,239 @@
+compiler cc (GCC) 16.2.1 20260810
+optimization_flags -O3
+build_type Makefile freestanding static CLI
+system Linux-7.3.6-arch1-2-x86_64-with-glibc2.44
+target x86_64
+cpu_model Intel(R) Core(TM) Ultra 7 155H
+command build/measurement/occu --startup aggressive --benchmark
+benchmark_operand_bits 8
+benchmark_table_bytes 135696
+add native repeated dependent batch samples_ns=739219,837682,726861,655665,653232,671799,675097,777418,777532 min_ns=653232 median_ns=726861 p95_ns=837682
+batch_ops_per_second 45081521
+add lookup repeated dependent batch samples_ns=1017253,978048,1048021,1031600,1078172,1039611,962322,1080911,1187286 min_ns=962322 median_ns=1039611 p95_ns=1187286
+batch_ops_per_second 31519481
+add native random throughput batch samples_ns=702606,712071,673474,758225,778153,716371,698641,779358,753229 min_ns=673474 median_ns=716371 p95_ns=779358
+batch_ops_per_second 45741661
+add lookup random throughput batch samples_ns=1289518,1197292,1180810,1231028,1169451,1206558,1254584,1187614,1155575 min_ns=1155575 median_ns=1197292 p95_ns=1289518
+batch_ops_per_second 27368428
+subtract native repeated dependent batch samples_ns=683178,663806,668007,690463,707494,681434,679710,735530,671142 min_ns=663806 median_ns=681434 p95_ns=735530
+batch_ops_per_second 48086828
+subtract lookup repeated dependent batch samples_ns=2392054,2309007,2128741,2138087,2291836,2277265,2154161,2211374,2247615 min_ns=2128741 median_ns=2247615 p95_ns=2392054
+batch_ops_per_second 14579009
+subtract native random throughput batch samples_ns=771402,699035,696955,770045,738730,762254,755482,792711,809560 min_ns=696955 median_ns=762254 p95_ns=809560
+batch_ops_per_second 42988295
+subtract lookup random throughput batch samples_ns=2547662,2632573,2594738,2506320,2364185,2368150,2282900,2238523,2267245 min_ns=2238523 median_ns=2368150 p95_ns=2632573
+batch_ops_per_second 13836961
+multiply native repeated dependent batch samples_ns=635131,661367,689813,657036,701566,642419,649591,642722,657306 min_ns=635131 median_ns=657036 p95_ns=701566
+batch_ops_per_second 49872457
+multiply lookup repeated dependent batch samples_ns=1006625,1047804,953614,937088,936086,978161,998404,974402,959852 min_ns=936086 median_ns=974402 p95_ns=1047804
+batch_ops_per_second 33628830
+multiply native random throughput batch samples_ns=654105,688668,655269,689026,739290,666127,640824,631709,604061 min_ns=604061 median_ns=655269 p95_ns=739290
+batch_ops_per_second 50006943
+multiply lookup random throughput batch samples_ns=921165,915488,951207,1007157,874093,947840,1062783,989870,879515 min_ns=874093 median_ns=947840 p95_ns=1062783
+batch_ops_per_second 34571235
+parse+encode batch samples_ns=103821,50630,51295,52026,103596,90840,84816,99177,81188 min_ns=50630 median_ns=84816 p95_ns=103821
+VM batch samples_ns=69108,58693,55231,56529,89781,71517,61053,57243,56161 min_ns=55231 median_ns=58693 p95_ns=89781
+wide power uncached batch samples_ns=76202,90976,126587,115837,104162,95234,83446,95107,80488 min_ns=76202 median_ns=95107 p95_ns=126587
+configured engine wide power batch samples_ns=26215,24585,24554,24543,27283,27601,26656,26648,26654 min_ns=24543 median_ns=26648 p95_ns=27601
+direct IR evaluation batch samples_ns=34464,35147,31485,31509,31472,31489,31490,31510,31476 min_ns=31472 median_ns=31490 p95_ns=35147
+bytecode verification batch samples_ns=6002,5675,5658,5663,5689,5638,5663,5671,5672 min_ns=5638 median_ns=5671 p95_ns=6002
+end-to-end expression batch samples_ns=99562,102014,97923,94835,92779,99508,102562,104296,120600 min_ns=92779 median_ns=99562 p95_ns=120600
+VM builtin backend batch samples_ns=52673,51008,51719,49585,49467,47899,44630,44585,44615 min_ns=44585 median_ns=49467 p95_ns=52673
+long expression direct IR batch samples_ns=1570885,1479272,1480482,1433499,1515542,1554041,1487863,1503786,1450030 min_ns=1433499 median_ns=1487863 p95_ns=1570885
+long expression VM batch samples_ns=1993933,2037782,1968268,1982224,1920431,2026984,1935170,2048018,2030404 min_ns=1920431 median_ns=1993933 p95_ns=2048018
+empty memoization cache batch samples_ns=118908,109492,112781,121381,125914,135438,122859,107996,112194 min_ns=107996 median_ns=118908 p95_ns=135438
+multiply limbs=32x32 schoolbook batch samples_ns=23019,20760,20686,20707,20686,20699,19089,19068,19110 min_ns=19068 median_ns=20686 p95_ns=23019
+product_scratch_peak_bytes 256
+product_arena_allocations 288
+multiply limbs=32x32 threshold-128 batch samples_ns=19049,19087,19059,21070,19221,18606,23251,23496,20113 min_ns=18606 median_ns=19221 p95_ns=23496
+product_scratch_peak_bytes 256
+product_arena_allocations 288
+multiply limbs=32x4 schoolbook batch samples_ns=4782,3744,3898,3964,4418,3919,4314,4308,4401 min_ns=3744 median_ns=4308 p95_ns=4782
+product_scratch_peak_bytes 144
+product_arena_allocations 288
+multiply limbs=32x4 threshold-128 batch samples_ns=4386,4289,4287,4313,4389,4328,4361,4347,4328 min_ns=4287 median_ns=4328 p95_ns=4389
+product_scratch_peak_bytes 144
+product_arena_allocations 288
+multiply limbs=64x64 schoolbook batch samples_ns=91191,87392,81778,77563,77045,77006,78336,77024,77484 min_ns=77006 median_ns=77563 p95_ns=91191
+product_scratch_peak_bytes 512
+product_arena_allocations 288
+multiply limbs=64x64 threshold-128 batch samples_ns=76921,82761,84054,84401,81590,79379,77021,77405,77608 min_ns=76921 median_ns=79379 p95_ns=84401
+product_scratch_peak_bytes 512
+product_arena_allocations 288
+multiply limbs=64x8 schoolbook batch samples_ns=10519,10442,10300,10375,10400,10388,10393,10363,10303 min_ns=10300 median_ns=10388 p95_ns=10519
+product_scratch_peak_bytes 288
+product_arena_allocations 288
+multiply limbs=64x8 threshold-128 batch samples_ns=10469,10374,10424,10427,10364,10432,10385,10383,10387 min_ns=10364 median_ns=10387 p95_ns=10469
+product_scratch_peak_bytes 288
+product_arena_allocations 288
+multiply limbs=96x96 schoolbook batch samples_ns=162633,171401,168537,157912,160994,162936,168154,193213,175168 min_ns=157912 median_ns=168154 p95_ns=193213
+product_scratch_peak_bytes 768
+product_arena_allocations 288
+multiply limbs=96x96 threshold-128 batch samples_ns=181346,184370,175523,174104,181845,180410,175906,176009,175826 min_ns=174104 median_ns=176009 p95_ns=184370
+product_scratch_peak_bytes 768
+product_arena_allocations 288
+multiply limbs=96x12 schoolbook batch samples_ns=21394,21053,21046,21064,22482,26006,21122,21109,21120 min_ns=21046 median_ns=21120 p95_ns=26006
+product_scratch_peak_bytes 432
+product_arena_allocations 288
+multiply limbs=96x12 threshold-128 batch samples_ns=21857,20046,20042,19974,19995,25311,23395,24449,23608 min_ns=19974 median_ns=21857 p95_ns=25311
+product_scratch_peak_bytes 432
+product_arena_allocations 288
+multiply limbs=112x112 schoolbook batch samples_ns=250211,241851,227009,229475,208503,213881,230963,223563,238604 min_ns=208503 median_ns=229475 p95_ns=250211
+product_scratch_peak_bytes 896
+product_arena_allocations 288
+multiply limbs=112x112 threshold-128 batch samples_ns=243840,226471,213553,220496,232841,222123,208415,218832,218383 min_ns=208415 median_ns=220496 p95_ns=243840
+product_scratch_peak_bytes 896
+product_arena_allocations 288
+multiply limbs=112x14 schoolbook batch samples_ns=29633,29523,29519,29503,29436,29470,29434,29437,29443 min_ns=29434 median_ns=29470 p95_ns=29633
+product_scratch_peak_bytes 504
+product_arena_allocations 288
+multiply limbs=112x14 threshold-128 batch samples_ns=29501,29463,29435,29432,29437,29452,29447,29457,29429 min_ns=29429 median_ns=29447 p95_ns=29501
+product_scratch_peak_bytes 504
+product_arena_allocations 288
+multiply limbs=120x120 schoolbook batch samples_ns=258322,248082,239139,239169,258708,271996,237109,239367,262597 min_ns=237109 median_ns=248082 p95_ns=271996
+product_scratch_peak_bytes 960
+product_arena_allocations 288
+multiply limbs=120x120 threshold-128 batch samples_ns=247509,245303,234004,245369,262564,239629,236515,235745,245694 min_ns=234004 median_ns=245303 p95_ns=262564
+product_scratch_peak_bytes 960
+product_arena_allocations 288
+multiply limbs=120x15 schoolbook batch samples_ns=33753,33524,33513,33469,33484,33462,34653,31810,31817 min_ns=31810 median_ns=33484 p95_ns=34653
+product_scratch_peak_bytes 540
+product_arena_allocations 288
+multiply limbs=120x15 threshold-128 batch samples_ns=31846,31807,31826,31823,31823,31854,31820,31826,31814 min_ns=31807 median_ns=31823 p95_ns=31854
+product_scratch_peak_bytes 540
+product_arena_allocations 288
+multiply limbs=127x127 schoolbook batch samples_ns=278338,295441,328183,309177,289443,287333,313321,310390,300980 min_ns=278338 median_ns=300980 p95_ns=328183
+product_scratch_peak_bytes 1016
+product_arena_allocations 288
+multiply limbs=127x127 threshold-128 batch samples_ns=315886,303924,277779,283523,294509,303267,297493,307815,300926 min_ns=277779 median_ns=300926 p95_ns=315886
+product_scratch_peak_bytes 1016
+product_arena_allocations 288
+multiply limbs=127x15 schoolbook batch samples_ns=37231,34488,34496,34492,34507,34484,34474,39189,34481 min_ns=34474 median_ns=34492 p95_ns=39189
+product_scratch_peak_bytes 568
+product_arena_allocations 288
+multiply limbs=127x15 threshold-128 batch samples_ns=34468,34469,34452,34479,34450,34436,34462,34458,34466 min_ns=34436 median_ns=34462 p95_ns=34479
+product_scratch_peak_bytes 568
+product_arena_allocations 288
+multiply limbs=128x128 schoolbook batch samples_ns=266534,261078,263127,265457,263165,263896,283683,294046,274821 min_ns=261078 median_ns=265457 p95_ns=294046
+product_scratch_peak_bytes 1024
+product_arena_allocations 288
+multiply limbs=128x128 threshold-128 batch samples_ns=257985,286374,298486,305178,277028,276427,290633,259313,280788 min_ns=257985 median_ns=280788 p95_ns=305178
+product_scratch_peak_bytes 4116
+product_arena_allocations 2304
+multiply limbs=128x16 schoolbook batch samples_ns=53540,49049,49067,51895,52524,52573,53063,39554,38700 min_ns=38700 median_ns=51895 p95_ns=53540
+product_scratch_peak_bytes 576
+product_arena_allocations 288
+multiply limbs=128x16 threshold-128 batch samples_ns=38837,39993,37454,36824,36815,36806,36800,36804,36807 min_ns=36800 median_ns=36815 p95_ns=39993
+product_scratch_peak_bytes 576
+product_arena_allocations 288
+multiply limbs=129x129 schoolbook batch samples_ns=311129,308002,311255,295670,314956,307347,284712,305902,326298 min_ns=284712 median_ns=308002 p95_ns=326298
+product_scratch_peak_bytes 1032
+product_arena_allocations 288
+multiply limbs=129x129 threshold-128 batch samples_ns=322239,326291,312582,303016,315705,309213,306787,342246,316366 min_ns=303016 median_ns=315705 p95_ns=342246
+product_scratch_peak_bytes 4160
+product_arena_allocations 2304
+multiply limbs=129x16 schoolbook batch samples_ns=48004,47861,47875,45574,43628,43608,45440,48903,47826 min_ns=43608 median_ns=47826 p95_ns=48903
+product_scratch_peak_bytes 580
+product_arena_allocations 288
+multiply limbs=129x16 threshold-128 batch samples_ns=47956,48545,46380,46355,49297,47904,47847,47890,46110 min_ns=46110 median_ns=47890 p95_ns=49297
+product_scratch_peak_bytes 580
+product_arena_allocations 288
+multiply limbs=136x136 schoolbook batch samples_ns=343698,334998,350127,350312,364382,401566,375307,366245,378289 min_ns=334998 median_ns=364382 p95_ns=401566
+product_scratch_peak_bytes 1088
+product_arena_allocations 288
+multiply limbs=136x136 threshold-128 batch samples_ns=344806,333165,333274,326000,332521,356539,326742,331765,330107 min_ns=326000 median_ns=332521 p95_ns=356539
+product_scratch_peak_bytes 4372
+product_arena_allocations 2304
+multiply limbs=136x17 schoolbook batch samples_ns=47678,47893,48538,48528,48508,48508,48461,48512,48493 min_ns=47678 median_ns=48508 p95_ns=48538
+product_scratch_peak_bytes 612
+product_arena_allocations 288
+multiply limbs=136x17 threshold-128 batch samples_ns=48658,51468,48551,53666,55044,54984,58866,68763,68757 min_ns=48551 median_ns=54984 p95_ns=68763
+product_scratch_peak_bytes 612
+product_arena_allocations 288
+multiply limbs=144x144 schoolbook batch samples_ns=413385,402737,392996,366964,397564,382527,386143,391371,387450 min_ns=366964 median_ns=391371 p95_ns=413385
+product_scratch_peak_bytes 1152
+product_arena_allocations 288
+multiply limbs=144x144 threshold-128 batch samples_ns=390860,348251,333961,343041,347639,356361,361079,331631,330832 min_ns=330832 median_ns=347639 p95_ns=390860
+product_scratch_peak_bytes 4624
+product_arena_allocations 2304
+multiply limbs=144x18 schoolbook batch samples_ns=48971,48374,48343,48311,48368,48314,48304,48342,53011 min_ns=48304 median_ns=48343 p95_ns=53011
+product_scratch_peak_bytes 648
+product_arena_allocations 288
+multiply limbs=144x18 threshold-128 batch samples_ns=49701,49674,49629,50062,51075,51029,49210,47126,51065 min_ns=47126 median_ns=49701 p95_ns=51075
+product_scratch_peak_bytes 648
+product_arena_allocations 288
+multiply limbs=160x160 schoolbook batch samples_ns=475693,465883,473287,455624,438198,446137,449002,436182,438600 min_ns=436182 median_ns=449002 p95_ns=475693
+product_scratch_peak_bytes 1280
+product_arena_allocations 288
+multiply limbs=160x160 threshold-128 batch samples_ns=393241,392564,407789,410515,396290,368881,363782,364992,357011 min_ns=357011 median_ns=392564 p95_ns=410515
+product_scratch_peak_bytes 5140
+product_arena_allocations 2304
+multiply limbs=160x20 schoolbook batch samples_ns=56754,59088,57121,56112,60807,56093,57067,56563,54713 min_ns=54713 median_ns=56754 p95_ns=60807
+product_scratch_peak_bytes 720
+product_arena_allocations 288
+multiply limbs=160x20 threshold-128 batch samples_ns=54843,54777,54743,54720,54726,54716,54704,56878,57509 min_ns=54704 median_ns=54743 p95_ns=57509
+product_scratch_peak_bytes 720
+product_arena_allocations 288
+multiply limbs=192x192 schoolbook batch samples_ns=611982,582464,593295,702404,645313,637182,645790,681180,629771 min_ns=582464 median_ns=637182 p95_ns=702404
+product_scratch_peak_bytes 1536
+product_arena_allocations 288
+multiply limbs=192x192 threshold-128 batch samples_ns=514767,515688,542998,522647,565476,583584,575818,543867,556225 min_ns=514767 median_ns=543867 p95_ns=583584
+product_scratch_peak_bytes 6160
+product_arena_allocations 2304
+multiply limbs=192x24 schoolbook batch samples_ns=96865,94453,91087,97652,99533,88861,93878,102853,100115 min_ns=88861 median_ns=96865 p95_ns=102853
+product_scratch_peak_bytes 864
+product_arena_allocations 288
+multiply limbs=192x24 threshold-128 batch samples_ns=97460,102881,102746,102826,96602,96811,91076,91553,91047 min_ns=91047 median_ns=96811 p95_ns=102881
+product_scratch_peak_bytes 864
+product_arena_allocations 288
+multiply limbs=256x256 schoolbook batch samples_ns=1298674,1313739,1377327,1167050,1179276,1145984,1213986,1279397,1213661 min_ns=1145984 median_ns=1213986 p95_ns=1377327
+product_scratch_peak_bytes 2048
+product_arena_allocations 288
+multiply limbs=256x256 threshold-128 batch samples_ns=880208,981566,994731,942630,896704,909717,781200,764817,728011 min_ns=728011 median_ns=896704 p95_ns=994731
+product_scratch_peak_bytes 9240
+product_arena_allocations 8352
+multiply limbs=256x32 schoolbook batch samples_ns=182452,178723,145957,132741,132751,140953,140438,135923,129986 min_ns=129986 median_ns=140438 p95_ns=182452
+product_scratch_peak_bytes 1152
+product_arena_allocations 288
+multiply limbs=256x32 threshold-128 batch samples_ns=126578,126839,126535,127090,140240,135768,135303,131676,126511 min_ns=126511 median_ns=127090 p95_ns=140240
+product_scratch_peak_bytes 1152
+product_arena_allocations 288
+multiply limbs=512x512 schoolbook batch samples_ns=4393362,4193556,4720417,4681394,4754661,4518525,4394743,4484880,4330301 min_ns=4193556 median_ns=4484880 p95_ns=4754661
+product_scratch_peak_bytes 4096
+product_arena_allocations 288
+multiply limbs=512x512 threshold-128 batch samples_ns=2626570,2561877,2634989,2444128,2618363,2650273,2867895,2432704,2850541 min_ns=2432704 median_ns=2626570 p95_ns=2867895
+product_scratch_peak_bytes 19540
+product_arena_allocations 26496
+multiply limbs=512x64 schoolbook batch samples_ns=767539,628726,691424,708144,830435,844993,816241,858061,957254 min_ns=628726 median_ns=816241 p95_ns=957254
+product_scratch_peak_bytes 2304
+product_arena_allocations 288
+multiply limbs=512x64 threshold-128 batch samples_ns=739262,649269,670524,681025,772916,788894,783400,767039,751521 min_ns=649269 median_ns=751521 p95_ns=788894
+product_scratch_peak_bytes 2304
+product_arena_allocations 288
+benchmark_checksum 9331440336401255597
+startup_ns 15906446
+table_generation_ns 980557
+table_bytes 135696
+cache_bytes 1047200
+cache_hits 2302
+cache_misses 2
+cache_evictions 0
+hybrid_lookup_mask 0
+hybrid_lookup_small_mask 0
+hybrid_calibration_pairs 6
+hybrid_table_decision native (lookup did not clear every paired trial)
+combined_arena_peak_upper_bound_bytes 1279656
+temporary_volume_bytes 86499684
+allocation_count 102836
+pack_count 2
+pack_virtual_bytes 0
+pack_cached_buffer_bytes 0
+pack_budget_bytes 67108864
+pack_lookups 0
+pack_window_hits 0
+pack_window_misses 0
+pack_mappings 0
+pack_evictions 0
+pack_mapping_ns 0
+pack_verification_ns 0
+cpu_feature_mask 27

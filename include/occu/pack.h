@@ -2,6 +2,10 @@
 #define OCCU_PACK_H
 #include "occu.h"
 
+#ifndef OCC_CALIBRATION_MARGIN
+#define OCC_CALIBRATION_MARGIN 15
+#endif
+
 enum { OAP_HEADER = 160, OAP_SLOTS = 12, OAP_PATH = 384 };
 typedef enum { OAP_DENSE, OAP_PACKED, OAP_TRIANGULAR, OAP_CHUNK, OAP_BLOCK } OapEncoding;
 typedef struct {

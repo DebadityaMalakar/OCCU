@@ -1,0 +1,4 @@
+tests/fuzz/corpus/arguments/** binary
+tests/fuzz/corpus/bytecode/** binary
+tests/fuzz/corpus/integer/** binary
+tests/fuzz/corpus/pack/** binary

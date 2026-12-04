@@ -90,7 +90,7 @@ bool occr_unsigned(const char *s, unsigned base, uint64_t *out)
 
 void *occr_alloc(OccArena *arena, size_t n, size_t align)
 {
-    if (!align || (align & (align - 1)) || !arena->data ||
+    if (!arena || !align || (align & (align - 1)) || !arena->data ||
         arena->used > arena->capacity) return NULL;
     size_t pad = (size_t)(-(uintptr_t)(arena->data + arena->used)) & (align - 1);
     size_t available = arena->capacity - arena->used;
@@ -143,6 +143,8 @@ const char *occu_error(OccError error)
     case OCC_MEMORY: return "memory budget exhausted";
     case OCC_LIMIT: return "execution limit exceeded";
     case OCC_NEGATIVE_FACTORIAL: return "negative factorial operand";
+    case OCC_INVALID_PROGRAM: return "invalid arithmetic program";
+    case OCC_ARGUMENT: return "invalid API argument";
     case OCC_PACK_INVALID: return "invalid or corrupted arithmetic pack";
     case OCC_PACK_IO: return "arithmetic pack I/O failed";
     case OCC_PACK_UNSUPPORTED: return "arithmetic pack does not support this operation or precision";

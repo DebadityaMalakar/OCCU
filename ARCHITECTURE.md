@@ -28,7 +28,7 @@ A lookup table stores one triangular record per unordered operand pair. Its fiel
 
 ## Hybrid policy
 
-Hybrid benchmarks native and lookup on matching, dependent operand domains and requires a 10% timing margin before enabling lookup for a given opcode. Benchmark results on the reference machine kept all arithmetic opcodes on the native path for eligible small values. Wide arithmetic stays on the scalar limb path. Linux detects CPU and OS support for selected features, but no SIMD or architecture-specific arithmetic backend is enabled. Optional `native` builds target the build machine and can require its instruction set.
+Hybrid benchmarks native and lookup on matching, dependent operand domains and requires a 15% timing margin before enabling lookup for a given opcode. Benchmark results on the reference machine kept all arithmetic opcodes on the native path for eligible small values. Wide arithmetic stays on the scalar limb path. Linux detects CPU and OS support for selected features, but no SIMD or architecture-specific arithmetic backend is enabled. Optional `native` builds target the build machine and can require its instruction set.
 
 The cache is a bounded four-way set-associative table. It records the first qualifying operation as a frequency sample and admits the result on recurrence. Hits compare the operation and full operands, with canonical ordering for multiplication. The least recently used entry in the set is evicted. Eligibility uses operation type and operand size as cost proxies. Results and operands must fit a 48-limb slot. Cheap arithmetic bypasses memoization. Register CSE handles repeated subexpressions in one program. Memoization is in-memory, while lookup tables have optional persistence.
 

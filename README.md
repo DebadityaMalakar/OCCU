@@ -98,3 +98,5 @@ In strict lookup mode, automatic selection uses the smallest compatible exact pa
 The pack cache supports `--pack-memory-budget SIZE`, `--pack-eviction lru|fifo`, and optional `--pack-prefetch` on Linux. Mapping and buffered reads use bounded windows. Discovery reads headers. First use streams the payload checksum before any table value is consumed, so the first use of a large pack can be I/O-bound. Use read-only files and publish updates by atomic replacement to keep active mappings valid.
 
 See the [OAP format specification](docs/OAP_FORMAT.md) and [recorded 8-bit benchmark](docs/oap-benchmark-8bit.txt).
+
+For embedding and ownership rules, see the [C API contracts](docs/API.md). Use `python3 benchmarks/run.py` for a release benchmark with host metadata and raw samples.

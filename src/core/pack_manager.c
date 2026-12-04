@@ -437,22 +437,34 @@ bool oap_hybrid(OapManager *m, OccOp op, OccInt a, OccInt b, OccInt *out)
         !n || offset < s->offset || offset - s->offset >= s->length ||
         n > s->length - (size_t)(offset - s->offset)) return false;
     if (!s->strategy[index] && ++s->probes[index] == 32) {
-        uint64_t begin = clock_ns(m), checksum = 0;
-        for (unsigned i = 0; i < 128; ++i) {
-            OccInt value;
-            if (occu_native(op, a, b, &value)) return false;
-            checksum ^= value.small;
+        OccInt expected;
+        bool accepted = occu_native(op, a, b, &expected) == OCC_OK;
+        for (unsigned trial = 0; trial < 5 && accepted; ++trial) {
+            uint64_t durations[2] = {0};
+            for (unsigned pass = 0; pass < 2; ++pass) {
+                unsigned backend = (trial + pass) % 2;
+                uint64_t begin = clock_ns(m), checksum = 0;
+                OccInt value;
+                for (unsigned i = 0; i < 128; ++i) {
+                    OccError error = backend ? lookup(m, s, index, x, y, &value) :
+                                               occu_native(op, a, b, &value);
+                    if (error) { accepted = false; break; }
+                    checksum = checksum * 33 + value.small;
+                }
+                uint64_t end = clock_ns(m);
+                m->calibration_checksum ^= checksum;
+                if (!accepted || end <= begin || !occu_equal(value, expected)) {
+                    accepted = false;
+                    break;
+                }
+                durations[backend] = end - begin;
+            }
+            uint64_t native = durations[0];
+            uint64_t margin = (native / 100) * OCC_CALIBRATION_MARGIN +
+                              ((native % 100) * OCC_CALIBRATION_MARGIN) / 100;
+            if (durations[1] >= native - margin) accepted = false;
         }
-        uint64_t native = clock_ns(m) - begin;
-        begin = clock_ns(m);
-        for (unsigned i = 0; i < 128; ++i) {
-            OccInt value;
-            if (lookup(m, s, index, x, y, &value)) return false;
-            checksum ^= value.small;
-        }
-        uint64_t packed = clock_ns(m) - begin;
-        m->calibration_checksum ^= checksum;
-        s->strategy[index] = native && packed < native - native / 10 ? 2 : 1;
+        s->strategy[index] = accepted ? 2 : 1;
         m->last_path = NULL;
     }
     return s->strategy[index] == 2 && lookup(m, s, index, x, y, out) == OCC_OK;

@@ -1,6 +1,5 @@
 #include "occu/occu.h"
 
-enum { NODE_LIMIT = 2048, DEPTH_LIMIT = 128 };
 typedef struct {
     const char *next;
     OccArena *arena;
@@ -47,7 +46,7 @@ static uint16_t node(Parser *p, OccOp op, uint16_t a, uint16_t b, OccInt value)
             } else if (nodes[i].left == a && nodes[i].right == b) return i;
         }
     }
-    if (p->program->count == NODE_LIMIT) { p->error = OCC_LIMIT; return 0; }
+    if (p->program->count == OCC_MAX_NODES) { p->error = OCC_LIMIT; return 0; }
     uint16_t index = p->program->count++;
     nodes[index] = (OccNode){value, a, b, (uint8_t)op};
     return index;
@@ -78,7 +77,7 @@ static uint16_t literal(Parser *p)
 
 static uint16_t expression(Parser *p, unsigned minimum, unsigned depth)
 {
-    if (depth == DEPTH_LIMIT) { p->error = OCC_LIMIT; return 0; }
+    if (depth == OCC_MAX_DEPTH) { p->error = OCC_LIMIT; return 0; }
     space(p);
     char first = *p->next;
     uint16_t left;
@@ -166,10 +165,14 @@ static bool encode(OccArena *arena, OccProgram *p)
 
 OccError occu_compile(OccArena *arena, const char *source, bool optimize, OccProgram *out)
 {
-    size_t mark = arena->used;
+    if (!out) return OCC_ARGUMENT;
     *out = (OccProgram){0};
-    size_t capacity = occr_length(source);
-    if (capacity > NODE_LIMIT) capacity = NODE_LIMIT;
+    if (!arena || !source) return OCC_ARGUMENT;
+    size_t mark = arena->used;
+    size_t capacity = 0;
+    while (capacity <= OCC_MAX_SOURCE && source[capacity]) ++capacity;
+    if (capacity > OCC_MAX_SOURCE) return OCC_LIMIT;
+    if (capacity > OCC_MAX_NODES) capacity = OCC_MAX_NODES;
     out->nodes = occr_alloc(arena, capacity * sizeof *out->nodes, _Alignof(OccNode));
     if (!out->nodes) return OCC_MEMORY;
     Parser parser = {source, arena, out, OCC_OK, optimize};
@@ -186,9 +189,61 @@ OccError occu_compile(OccArena *arena, const char *source, bool optimize, OccPro
     return parser.error;
 }
 
+static bool arithmetic_op(OccOp op)
+{
+    return (op >= OCC_ADD && op <= OCC_POW) || unary(op);
+}
+
+static bool canonical(OccInt value)
+{
+    if (!value.count) return !value.limbs && (value.small || !value.negative);
+    return value.count >= 3 && value.count <= SIZE_MAX / sizeof(uint32_t) &&
+           !value.small && value.limbs && value.limbs[value.count - 1] != 0;
+}
+
+static bool constant(const OccProgram *p, uint16_t index)
+{
+    return index < p->count && p->nodes[index].op == OCC_CONST && canonical(p->nodes[index].literal);
+}
+
+static bool defined(const uint32_t *written, uint16_t count, uint16_t reg)
+{
+    return reg < count && (written[reg / 32] & (UINT32_C(1) << (reg % 32)));
+}
+
+OccError occu_verify(const OccProgram *p)
+{
+    if (!p || !p->code || !p->nodes || !p->count || p->count > OCC_MAX_NODES ||
+        p->root >= p->count || p->length < 2 || p->length > OCC_MAX_NODES + 1 ||
+        !p->registers || p->registers > OCC_MAX_NODES) return OCC_INVALID_PROGRAM;
+    uint32_t written[OCC_MAX_NODES / 32] = {0};
+    for (uint16_t i = 0; i < p->length; ++i) {
+        OccInstruction ins = p->code[i];
+        OccOp op = (OccOp)ins.op;
+        if (op == OCC_RETURN) {
+            return i + 1 == p->length && defined(written, p->registers, ins.left)
+                       ? OCC_OK : OCC_INVALID_PROGRAM;
+        }
+        if (ins.dst >= p->registers) return OCC_INVALID_PROGRAM;
+        if (op == OCC_CONST) {
+            if (!constant(p, ins.left)) return OCC_INVALID_PROGRAM;
+        } else {
+            if ((!arithmetic_op(op) && !fused(op)) || !defined(written, p->registers, ins.left))
+                return OCC_INVALID_PROGRAM;
+            if (fused(op) ? !constant(p, ins.right) :
+                (!unary(op) && !defined(written, p->registers, ins.right))) return OCC_INVALID_PROGRAM;
+        }
+        written[ins.dst / 32] |= UINT32_C(1) << (ins.dst % 32);
+    }
+    return OCC_INVALID_PROGRAM;
+}
+
 OccError occu_run_trace(OccArena *arena, const OccProgram *p, OccArithmetic arithmetic,
                         void *context, OccTrace trace, void *trace_context, OccInt *out)
 {
+    if (!arena || !out) return OCC_ARGUMENT;
+    OccError checked = occu_verify(p);
+    if (checked) return checked;
     size_t mark = arena->used;
     OccInt local[16];
     OccInt *registers = local;
@@ -234,6 +289,15 @@ OccError occu_run(OccArena *arena, const OccProgram *p, OccArithmetic arithmetic
 
 OccError occu_direct(OccArena *arena, const OccProgram *program, OccInt *out)
 {
+    if (!arena || !out) return OCC_ARGUMENT;
+    if (!program || !program->nodes || !program->count || program->count > OCC_MAX_NODES ||
+        program->root >= program->count) return OCC_INVALID_PROGRAM;
+    for (uint16_t i = 0; i < program->count; ++i) {
+        OccNode n = program->nodes[i];
+        if (n.op == OCC_CONST ? !canonical(n.literal) :
+            (!arithmetic_op((OccOp)n.op) || n.left >= i || (!unary((OccOp)n.op) && n.right >= i)))
+            return OCC_INVALID_PROGRAM;
+    }
     size_t mark = arena->used;
     OccInt local[32];
     OccInt *values = local;

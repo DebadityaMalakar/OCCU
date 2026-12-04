@@ -2,6 +2,7 @@
 
 OccError oap_layout(OapHeader *h)
 {
+    if (!h) return OCC_ARGUMENT;
     if (!h->width || h->width >= 32 || !h->mask || h->mask > 15 ||
         (unsigned)h->encoding > OAP_BLOCK || (h->encoding >= OAP_CHUNK && h->signed_values))
         return OCC_DOMAIN;
@@ -84,6 +85,7 @@ static bool transfer(const OccFile *file, bool write, uint64_t off, void *buf, s
 
 OccError oap_header(const OccFile *f, OapHeader *out)
 {
+    if (!f || !out) return OCC_ARGUMENT;
     unsigned char raw[OAP_HEADER], expected[OAP_HEADER];
     if (f->size < OAP_HEADER || !f->read_at ||
         !transfer(f, false, 0, raw, sizeof raw) || occr_compare(raw, "OCAP", 4))
@@ -114,6 +116,7 @@ static uint64_t base_hash(const OapHeader *h)
 
 OccError oap_verify(const OccFile *f, const OapHeader *h, void *buffer, size_t capacity)
 {
+    if (!f || !h || !buffer) return OCC_ARGUMENT;
     if (!capacity || !f->read_at) return OCC_MEMORY;
     uint64_t checksum = base_hash(h);
     for (uint64_t off = OAP_HEADER; off < h->size;) {
@@ -172,6 +175,7 @@ static bool byte(PackWriter *out, unsigned char value)
 
 OccError oap_generate(const OccFile *f, OapHeader *h, void *buffer, size_t capacity, OccWriter *progress)
 {
+    if (!f || !h || !buffer) return OCC_ARGUMENT;
     OccError error = oap_layout(h);
     if (error) return error;
     if (!capacity || !f->write_at) return OCC_MEMORY;
@@ -227,6 +231,9 @@ OccError oap_generate(const OccFile *f, OapHeader *h, void *buffer, size_t capac
 OccError oap_entry(const OapHeader *h, unsigned op, uint64_t a, uint64_t b,
                    uint64_t *offset, unsigned *skip, unsigned *bytes)
 {
+    if (!h || !offset || !skip || !bytes) return OCC_ARGUMENT;
+    if (!h->width || h->width >= 32 || (unsigned)h->encoding > OAP_BLOCK)
+        return OCC_PACK_INVALID;
     uint64_t radix = UINT64_C(1) << h->width;
     if (op >= 4 || !(h->mask & (1u << op)) || a >= radix || b >= radix)
         return OCC_PACK_UNSUPPORTED;
@@ -246,11 +253,19 @@ OccError oap_entry(const OapHeader *h, unsigned op, uint64_t a, uint64_t b,
         if (b > a) { uint64_t temp = a; a = b; b = temp; }
         index = a * (a + 1) / 2 + b;
     } else index = a * radix + b;
+    if (!t.bits || t.bits > 62 || index >= t.entries || t.offset > h->size ||
+        t.length > h->size - t.offset) return OCC_PACK_INVALID;
     unsigned stride = h->encoding == OAP_DENSE ? (t.bits + 7) & ~7u : t.bits;
     uint64_t tail = (index % 8) * stride;
-    *offset = t.offset + (index / 8) * stride + tail / 8;
-    *skip = (unsigned)(tail % 8);
-    *bytes = (t.bits + *skip + 7) / 8;
+    uint64_t groups = index / 8;
+    if (tail / 8 > t.length || groups > (t.length - tail / 8) / stride) return OCC_PACK_INVALID;
+    uint64_t byte = groups * stride + tail / 8;
+    unsigned bit_skip = (unsigned)(tail % 8);
+    unsigned length = (t.bits + bit_skip + 7) / 8;
+    if (length > t.length - byte) return OCC_PACK_INVALID;
+    *offset = t.offset + byte;
+    *skip = bit_skip;
+    *bytes = length;
     return OCC_OK;
 }
 

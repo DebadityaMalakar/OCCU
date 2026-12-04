@@ -110,6 +110,15 @@ static void stats(OccWriter *w, const OccEngine *e, const OccArena *permanent)
     report(w, "cache_misses ", e->misses);
     report(w, "cache_evictions ", e->evictions);
     report(w, "hybrid_lookup_mask ", e->lookup_mask);
+    report(w, "hybrid_lookup_small_mask ", e->lookup_small_mask);
+    report(w, "hybrid_calibration_pairs ", e->calibration_trials);
+    if (e->mode == OCC_HYBRID) {
+        if (!e->table.data) occr_write(w, "hybrid_table_decision native (no in-memory table)\n");
+        else if (!e->calibration_trials) occr_write(w, "hybrid_table_decision native (no completed timed trials)\n");
+        else if (!(e->lookup_mask | e->lookup_small_mask))
+            occr_write(w, "hybrid_table_decision native (lookup did not clear every paired trial)\n");
+        else occr_write(w, "hybrid_table_decision lookup for selected opcode and size masks\n");
+    }
     report(w, "combined_arena_peak_upper_bound_bytes ", permanent->peak + e->work->peak);
     report(w, "temporary_volume_bytes ", e->work->volume);
     report(w, "allocation_count ", permanent->allocations + e->work->allocations);
@@ -117,13 +126,20 @@ static void stats(OccWriter *w, const OccEngine *e, const OccArena *permanent)
 
 static uint64_t measure(OccWriter *w, const char *label, uint64_t samples[TRIALS])
 {
+    occr_write(w, label);
+    occr_write(w, " samples_ns=");
+    for (unsigned i = 0; i < TRIALS; ++i) {
+        if (i) occr_put(w, ',');
+        occr_u64(w, samples[i]);
+    }
     for (unsigned i = 1; i < TRIALS; ++i) {
         uint64_t value = samples[i];
         unsigned j = i;
         while (j && samples[j - 1] > value) { samples[j] = samples[j - 1]; --j; }
         samples[j] = value;
     }
-    occr_write(w, label);
+    occr_write(w, " min_ns=");
+    occr_u64(w, samples[0]);
     occr_write(w, " median_ns=");
     occr_u64(w, samples[TRIALS / 2]);
     occr_write(w, " p95_ns=");
@@ -138,7 +154,7 @@ static void multiply_benchmark(OccWriter *w, OccArena *arena, uint64_t *checksum
     uint32_t *a = occr_alloc(arena, 1024 * sizeof *a, _Alignof(uint32_t));
     if (!a) return;
     uint32_t *b = a + 512;
-    uint64_t state = *checksum;
+    uint64_t state = UINT64_C(0x4f434355);
     for (unsigned i = 0; i < 512; ++i) {
         state = state * UINT64_C(6364136223846793005) + 1;
         a[i] = (uint32_t)(state >> 32) | 1;
@@ -147,17 +163,25 @@ static void multiply_benchmark(OccWriter *w, OccArena *arena, uint64_t *checksum
     }
     size_t mark = arena->used;
     const OccHost *host = w->host;
-    for (size_t n = 16; n <= 512; n *= 2) {
-        for (unsigned strategy = 0; strategy < 2; ++strategy) {
+    static const size_t widths[] = {32, 64, 96, 112, 120, 127, 128, 129, 136, 144, 160, 192, 256, 512};
+    for (size_t index = 0; index < sizeof widths / sizeof *widths; ++index) {
+        size_t n = widths[index];
+        for (unsigned variant = 0; variant < 4; ++variant) {
+            bool strategy = variant % 2 != 0;
+            size_t m = variant < 2 ? n : n / 8;
+            size_t prior_peak = arena->peak, prior_allocations = arena->allocations;
+            arena->peak = mark;
             uint64_t samples[TRIALS];
             bool valid = true;
+            uint32_t variant_state = UINT32_C(0x4f434355);
             for (unsigned i = 0; i < TRIALS; ++i) {
                 uint64_t start = host->clock_ns(host->context);
                 for (unsigned j = 0; j < 32; ++j) {
                     OccInt out;
-                    a[0] ^= (uint32_t)(*checksum) | 1;
+                    variant_state = variant_state * UINT32_C(1664525) + UINT32_C(1013904223);
+                    a[0] = variant_state;
                     valid = occu_product(arena, (OccInt){0, a, n, false},
-                                         (OccInt){0, b, n, false}, strategy ? 128 : 0,
+                                         (OccInt){0, b, m, false}, strategy ? 128 : 0,
                                          &out) == OCC_OK;
                     if (!valid) break;
                     *checksum ^= out.limbs[(j + i) % out.count];
@@ -169,8 +193,13 @@ static void multiply_benchmark(OccWriter *w, OccArena *arena, uint64_t *checksum
             if (valid) {
                 occr_write(w, "multiply limbs=");
                 occr_u64(w, n);
+                occr_put(w, 'x');
+                occr_u64(w, m);
                 (void)measure(w, strategy ? " threshold-128 batch" : " schoolbook batch", samples);
+                report(w, "product_scratch_peak_bytes ", arena->peak - mark);
+                report(w, "product_arena_allocations ", arena->allocations - prior_allocations);
             }
+            if (arena->peak < prior_peak) arena->peak = prior_peak;
         }
     }
     arena->used = before;
@@ -182,14 +211,27 @@ static void benchmark(OccWriter *w, OccEngine *engine, OccArena *permanent)
     if (!h->clock_ns) { occr_write(w, "benchmark requires a monotonic clock\n"); return; }
     size_t persistent_mark = permanent->used;
     OccTable local = engine->table, domain = {.bits = 4};
-    if (!local.data) (void)occu_table_init(permanent, &local, 4, permanent->capacity);
-    if (local.data) domain.bits = local.bits;
+    if (!local.data) {
+        uint64_t start = h->clock_ns(h->context);
+        if (!occu_table_init(permanent, &local, 4, permanent->capacity))
+            report(w, "benchmark_table_setup_ns ", h->clock_ns(h->context) - start);
+    }
+    if (local.data) {
+        domain.bits = local.bits;
+        report(w, "benchmark_operand_bits ", local.bits);
+        report(w, "benchmark_table_bytes ", local.bytes);
+    }
     uint64_t checksum = h->clock_ns(h->context), samples[TRIALS];
     for (OccOp op = OCC_ADD; op <= OCC_MUL; ++op) {
         for (unsigned pattern = 0; pattern < 2; ++pattern) {
             for (unsigned backend = 0; backend <= (unsigned)(local.data != NULL); ++backend) {
-                for (unsigned i = 0; i < TRIALS; ++i)
-                    samples[i] = occu_trial(h, backend ? &local : &domain, op, !pattern, pattern != 0, &checksum);
+                uint64_t warmup = 1;
+                (void)occu_trial(h, backend ? &local : &domain, op, !pattern, pattern != 0, &warmup);
+                for (unsigned i = 0; i < TRIALS; ++i) {
+                    uint64_t seed = i + 1;
+                    samples[i] = occu_trial(h, backend ? &local : &domain, op, !pattern, pattern != 0, &seed);
+                    checksum ^= seed;
+                }
                 occr_write(w, op == OCC_ADD ? "add " : op == OCC_SUB ? "subtract " : "multiply ");
                 occr_write(w, backend ? "lookup " : "native ");
                 uint64_t median = measure(w, pattern ? "random throughput batch" : "repeated dependent batch", samples);
@@ -203,7 +245,7 @@ static void benchmark(OccWriter *w, OccEngine *engine, OccArena *permanent)
     const char *source = "((19*31+7)^5)/(19+2)";
     if (!occu_compile(arena, source, false, &program)) {
         size_t compiled = arena->used;
-        for (unsigned workload = 0; workload < 5; ++workload) {
+        for (unsigned workload = 0; workload < 8; ++workload) {
             bool valid = true;
             for (unsigned i = 0; i < TRIALS; ++i) {
                 uint64_t start = h->clock_ns(h->context);
@@ -220,8 +262,16 @@ static void benchmark(OccWriter *w, OccEngine *engine, OccArena *permanent)
                         valid = occu_big(arena, OCC_POW, occu_u64(operand), occu_u64(100), &out) == OCC_OK;
                     } else if (workload == 3) {
                         valid = occu_execute(engine, OCC_POW, occu_u64(operand), occu_u64(100), &out) == OCC_OK;
-                    } else {
+                    } else if (workload == 4) {
                         valid = occu_direct(arena, &program, &out) == OCC_OK;
+                    } else if (workload == 5) {
+                        valid = occu_verify(&program) == OCC_OK;
+                    } else if (workload == 6) {
+                        OccProgram transient;
+                        valid = !occu_compile(arena, source, false, &transient) &&
+                                !occu_run(arena, &transient, NULL, NULL, &out);
+                    } else {
+                        valid = occu_run(arena, &program, NULL, NULL, &out) == OCC_OK;
                     }
                     if (!valid) break;
                     checksum ^= occu_limb(out, 0);
@@ -230,10 +280,39 @@ static void benchmark(OccWriter *w, OccEngine *engine, OccArena *permanent)
                 samples[i] = h->clock_ns(h->context) - start;
                 if (!valid) break;
             }
-            static const char *const names[] = {"parse+encode batch", "VM batch", "wide power uncached batch", "configured engine wide power batch", "direct IR evaluation batch"};
+            static const char *const names[] = {"parse+encode batch", "VM batch", "wide power uncached batch", "configured engine wide power batch", "direct IR evaluation batch", "bytecode verification batch", "end-to-end expression batch", "VM builtin backend batch"};
             if (valid) (void)measure(w, names[workload], samples);
         }
     }
+    arena->used = mark;
+    char long_source[1024];
+    for (unsigned i = 0; i < 511; ++i) {
+        long_source[i * 2] = (char)('1' + i % 9);
+        long_source[i * 2 + 1] = '+';
+    }
+    long_source[1022] = '1';
+    long_source[1023] = 0;
+    if (!occu_compile(arena, long_source, false, &program)) {
+        size_t compiled = arena->used;
+        for (unsigned vm = 0; vm < 2; ++vm) {
+            OccInt out;
+            bool valid = true;
+            for (unsigned i = 0; i < TRIALS; ++i) {
+                uint64_t start = h->clock_ns(h->context);
+                for (unsigned j = 0; j < 128; ++j) {
+                    OccError error = vm ? occu_run(arena, &program, NULL, NULL, &out) :
+                                          occu_direct(arena, &program, &out);
+                    arena->used = compiled;
+                    if (error) { valid = false; break; }
+                    checksum = checksum * 33 + out.small;
+                }
+                samples[i] = h->clock_ns(h->context) - start;
+                if (!valid) break;
+            }
+            if (valid) (void)measure(w, vm ? "long expression VM batch" : "long expression direct IR batch", samples);
+        }
+    }
+    arena->used = mark;
     if (engine->mode == OCC_HYBRID && engine->sets) {
         OccEngine isolated;
         size_t table_mark = permanent->used;

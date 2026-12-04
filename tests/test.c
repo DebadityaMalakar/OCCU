@@ -50,6 +50,13 @@ static void pack_tests(void)
         OapHeader config = {.width = 3, .mask = 15, .encoding = encoding}, parsed;
         unsigned char scratch[11];
         assert(oap_generate(&file, &config, scratch, sizeof scratch, NULL) == OCC_OK);
+        if (encoding == OAP_TRIANGULAR) {
+            OapHeader golden = {.width = 4, .mask = 15, .encoding = OAP_TRIANGULAR};
+            Stream known = {0};
+            OccFile memory = {.context = &known, .write_at = positioned_write};
+            assert(oap_generate(&memory, &golden, scratch, sizeof scratch, NULL) == OCC_OK);
+            assert(golden.size == 669 && golden.checksum == UINT64_C(0xabefc5b974f2bfda));
+        }
         file.size = config.size;
         assert(oap_header(&file, &parsed) == OCC_OK);
         assert(oap_verify(&file, &parsed, scratch, sizeof scratch) == OCC_OK);
@@ -76,9 +83,46 @@ static void pack_tests(void)
     }
 }
 
+static void program_tests(void)
+{
+    _Alignas(uint32_t) unsigned char memory[1024];
+    OccArena arena = {.data = memory, .capacity = sizeof memory};
+    assert(occr_alloc(&arena, sizeof memory, 1) == memory);
+    assert(!occr_alloc(&arena, 1, 1));
+    arena.used = 0;
+    assert(occr_alloc(&arena, sizeof memory - 1, 1) == memory);
+    assert(!occr_alloc(&arena, 2, 1));
+    arena.used = 0;
+    OccProgram p;
+    assert(!occu_compile(&arena, "3+7", false, &p));
+    assert(!occu_verify(&p));
+    OccInt out = occu_u64(42);
+    size_t mark = arena.used;
+    OccInstruction first = p.code[0];
+    p.code[0].op = 255;
+    assert(occu_run(&arena, &p, NULL, NULL, &out) == OCC_INVALID_PROGRAM);
+    assert(out.small == 42 && arena.used == mark);
+    p.code[0] = first;
+    p.code[0].left = p.count;
+    assert(occu_verify(&p) == OCC_INVALID_PROGRAM);
+    p.code[0] = (OccInstruction){0, 0, 0, OCC_ADD};
+    assert(occu_verify(&p) == OCC_INVALID_PROGRAM);
+    p.code[0] = first;
+    p.code[p.length - 1].left = p.registers;
+    assert(occu_verify(&p) == OCC_INVALID_PROGRAM);
+    p.nodes[0].op = OCC_ADD;
+    assert(occu_direct(&arena, &p, &out) == OCC_INVALID_PROGRAM);
+
+    static char source[OCC_MAX_SOURCE + 2];
+    occr_fill(source, ' ', sizeof source - 1);
+    assert(occu_compile(&arena, source, true, &p) == OCC_LIMIT);
+    assert(arena.used == mark);
+}
+
 int main(void)
 {
     pack_tests();
+    program_tests();
     OccInt result;
     assert(occu_native(OCC_ADD, occu_u64(UINT64_MAX), occu_u64(1), &result) == OCC_OVERFLOW);
     assert(occu_native(OCC_DIV, occu_u64(1), occu_u64(0), &result) == OCC_DIVZERO);

@@ -5,7 +5,8 @@
 #include <stdbool.h>
 
 typedef enum {
-    OCC_OK, OCC_SYNTAX, OCC_DIVZERO, OCC_DOMAIN, OCC_MEMORY, OCC_LIMIT, OCC_OVERFLOW, OCC_NEGATIVE_FACTORIAL, OCC_PACK_INVALID, OCC_PACK_IO, OCC_PACK_UNSUPPORTED
+    OCC_OK, OCC_SYNTAX, OCC_DIVZERO, OCC_DOMAIN, OCC_MEMORY, OCC_LIMIT, OCC_OVERFLOW, OCC_NEGATIVE_FACTORIAL, OCC_PACK_INVALID, OCC_PACK_IO, OCC_PACK_UNSUPPORTED,
+    OCC_INVALID_PROGRAM, OCC_ARGUMENT
 } OccError;
 enum { OCC_CPU_SSE2 = 1u, OCC_CPU_AVX2 = 2u, OCC_CPU_AVX512F = 4u,
        OCC_CPU_BMI2 = 8u, OCC_CPU_ADX = 16u, OCC_CPU_NEON = 32u, OCC_CPU_SVE = 64u };
@@ -89,6 +90,8 @@ typedef struct {
     uint16_t count, length, registers, root;
 } OccProgram;
 typedef OccError (*OccArithmetic)(void *, OccOp, OccInt, OccInt, OccInt *);
+enum { OCC_MAX_SOURCE = 65535, OCC_MAX_NODES = 2048, OCC_MAX_DEPTH = 128 };
+OccError occu_verify(const OccProgram *);
 OccError occu_compile(OccArena *, const char *, bool, OccProgram *);
 typedef void (*OccTrace)(void *, uint16_t, uint16_t, OccInt);
 OccError occu_run_trace(OccArena *, const OccProgram *, OccArithmetic, void *, OccTrace, void *, OccInt *);
@@ -125,7 +128,7 @@ typedef struct {
     size_t sets, cache_bytes;
     uint64_t hits, misses, evictions, tick;
     OccMode mode;
-    unsigned lookup_mask;
+    unsigned lookup_mask, lookup_small_mask, calibration_trials;
     bool table_loaded;
     uint64_t table_ns, startup_ns;
 } OccEngine;

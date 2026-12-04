@@ -1,5 +1,7 @@
 #include "occu/pack.h"
 
+_Static_assert(OCC_CALIBRATION_MARGIN >= 0 && OCC_CALIBRATION_MARGIN <= 100, "invalid calibration margin");
+
 enum { WAYS = 4, CACHE_LIMBS = 48 };
 
 typedef struct {
@@ -72,7 +74,8 @@ static OccError calculate(OccEngine *e, OccOp op, OccInt a, OccInt b, OccInt *ou
     if (e->mode == OCC_HYBRID && oap_hybrid(e->packs, op, a, b, out)) return OCC_OK;
     if (e->table.data && (e->mode == OCC_LOOKUP ||
         (e->mode == OCC_HYBRID && op >= OCC_ADD && op <= OCC_MUL &&
-         (e->lookup_mask & (1u << op)) &&
+         (!a.count && !b.count) &&
+         (((a.small | b.small) <= 15 ? e->lookup_small_mask : e->lookup_mask) & (1u << op)) &&
          (a.small >> e->table.bits) == 0 && (b.small >> e->table.bits) == 0))) {
         OccError error = occu_lookup(&e->table, op, a, b, out);
         if (error != OCC_OVERFLOW) return error;
@@ -133,10 +136,10 @@ OccError occu_execute(void *context, OccOp op, OccInt a, OccInt b, OccInt *out)
     return OCC_OK;
 }
 
-uint64_t occu_trial(const OccHost *host, const OccTable *table, OccOp op,
-                    bool dependent, bool random, uint64_t *checksum)
+static uint64_t trial(const OccHost *host, const OccTable *table, OccOp op,
+                      bool dependent, bool random, uint64_t *checksum, unsigned bits)
 {
-    uint64_t mask = table ? (UINT64_C(1) << table->bits) - 1 : 255;
+    uint64_t mask = (UINT64_C(1) << bits) - 1;
     uint64_t state = *checksum | 1, accum[4] = {1, 2, 3, 4};
     uint64_t start = host->clock_ns(host->context);
     for (unsigned i = 0; i < 32768; ++i) {
@@ -149,15 +152,46 @@ uint64_t occu_trial(const OccHost *host, const OccTable *table, OccOp op,
                                : occu_native(op, a, b, &out);
         accum[lane] = error ? state : out.small + 1;
     }
-    uint64_t elapsed = host->clock_ns(host->context) - start;
+    uint64_t end = host->clock_ns(host->context);
+    uint64_t elapsed = end >= start ? end - start : 0;
     *checksum = accum[0] ^ accum[1] ^ accum[2] ^ accum[3] ^ state;
     return elapsed;
+}
+
+uint64_t occu_trial(const OccHost *host, const OccTable *table, OccOp op,
+                    bool dependent, bool random, uint64_t *checksum)
+{
+    if (!host || !host->clock_ns || !checksum || (table && table->bits >= 64)) return 0;
+    return trial(host, table, op, dependent, random, checksum, table ? table->bits : 8);
+}
+
+static bool calibrate(OccEngine *e, const OccHost *host, OccOp op, unsigned bits, uint64_t deadline)
+{
+    for (unsigned i = 0; i < 5; ++i) {
+        if (host->clock_ns(host->context) >= deadline) return false;
+        uint64_t a = i + 1, b = a, native, lookup;
+        if (i % 2) {
+            lookup = trial(host, &e->table, op, false, true, &b, bits);
+            native = trial(host, NULL, op, false, true, &a, bits);
+        } else {
+            native = trial(host, NULL, op, true, i != 0, &a, bits);
+            lookup = trial(host, &e->table, op, true, i != 0, &b, bits);
+        }
+        ++e->calibration_trials;
+        uint64_t margin = (native / 100) * OCC_CALIBRATION_MARGIN +
+                          ((native % 100) * OCC_CALIBRATION_MARGIN) / 100;
+        if (!native || !lookup || a != b || lookup >= native - margin) return false;
+    }
+    return true;
 }
 
 OccError occu_engine_configure(OccEngine *e, OccArena *work, OccArena *permanent,
                                const OccHost *host, OccMode mode, OccProfile profile,
                                unsigned bits, size_t cache_budget, const char *path, uint64_t time_ns)
 {
+    if (!e || !work || !permanent || mode < OCC_NATIVE || mode > OCC_HYBRID ||
+        profile < OCC_INSTANT || profile > OCC_AGGRESSIVE || permanent->used > permanent->capacity)
+        return OCC_ARGUMENT;
     *e = (OccEngine){.work = work, .mode = mode};
     bool timed = host && host->clock_ns;
     uint64_t start = timed ? host->clock_ns(host->context) : 0;
@@ -199,14 +233,9 @@ OccError occu_engine_configure(OccEngine *e, OccArena *work, OccArena *permanent
         }
         if (timed && e->table.data) {
             for (OccOp op = OCC_ADD; op <= OCC_MUL && host->clock_ns(host->context) < deadline; ++op) {
-                uint64_t native = 0, lookup = 0;
-                for (unsigned trial = 0; trial < 3; ++trial) {
-                    uint64_t first = trial + 1, second = first;
-                    OccTable native_domain = {.bits = e->table.bits};
-                    native += occu_trial(host, &native_domain, op, true, true, &first);
-                    lookup += occu_trial(host, &e->table, op, true, true, &second);
-                }
-                if (native && lookup < native - native / 10) e->lookup_mask |= 1u << op;
+                if (calibrate(e, host, op, 4, deadline)) e->lookup_small_mask |= 1u << op;
+                if (e->table.bits > 4 && calibrate(e, host, op, e->table.bits, deadline))
+                    e->lookup_mask |= 1u << op;
             }
         }
     }

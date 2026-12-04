@@ -1,0 +1,44 @@
+name: Verify
+on: [push, pull_request]
+jobs:
+  hosted:
+    strategy:
+      matrix:
+        include:
+          - {os: ubuntu-latest, cc: gcc, cli: "ON"}
+          - {os: ubuntu-latest, cc: clang, cli: "ON"}
+          - {os: macos-latest, cc: clang, cli: "ON"}
+          - {os: windows-latest, cc: cl, cli: "OFF"}
+    runs-on: ${{ matrix.os }}
+    env:
+      CC: ${{ matrix.cc }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build/ci -DCMAKE_BUILD_TYPE=Release -DOCCU_CLI=${{ matrix.cli }}
+      - run: cmake --build build/ci --config Release
+      - run: ctest --test-dir build/ci -C Release --output-on-failure
+  linux-audits:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make all test audit audit-native
+      - run: make wasm
+      - run: |
+          for file in src/runtime/runtime.c src/arithmetic/*.c src/core/*.c; do
+            clang --analyze -std=c17 -Iinclude -Xanalyzer -analyzer-output=text "$file"
+          done
+  sanitizers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build/sanitized -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_COMPILER=clang -DOCCU_CLI=OFF -DOCCU_SANITIZERS=ON -DOCCU_FUZZ=ON
+      - run: cmake --build build/sanitized --parallel
+      - run: ctest --test-dir build/sanitized --output-on-failure
+      - run: |
+          for target in expression bytecode pack integer arguments; do
+            mkdir -p "build/corpus/$target"
+            if [ -d "tests/fuzz/corpus/$target" ]; then
+              cp "tests/fuzz/corpus/$target/"* "build/corpus/$target/"
+            fi
+            "build/sanitized/fuzz_$target" -seed=3264 -runs=2500 -max_len=4096 "build/corpus/$target"
+          done

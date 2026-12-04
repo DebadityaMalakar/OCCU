@@ -48,6 +48,7 @@ static OccInt normalize(const uint32_t *digits, size_t n, bool negative)
 
 OccError occu_literal(OccArena *arena, const char *s, size_t length, unsigned base, OccInt *out)
 {
+    if (!arena || !s || !out) return OCC_ARGUMENT;
     if (base < 2 || base > 16 || !length) return OCC_SYNTAX;
     uint64_t small = 0;
     bool wide = false;
@@ -78,6 +79,7 @@ static OccError sum(OccArena *arena, OccInt a, OccInt b, OccInt *out)
 {
     if (compare(a, b) < 0) { OccInt temp = a; a = b; b = temp; }
     size_t n = occu_limbs(a);
+    if (n == SIZE_MAX) return OCC_MEMORY;
     uint32_t *result = limbs(arena, n + 1);
     if (!result) return OCC_MEMORY;
     uint64_t carry = 0;
@@ -186,6 +188,7 @@ static OccError divide(OccArena *arena, OccInt a, OccInt b, bool remainder, OccI
     uint32_t *result = limbs(arena, remainder ? m : n);
     if (!result) return OCC_MEMORY;
     size_t mark = arena->used;
+    if (m == SIZE_MAX) return OCC_MEMORY;
     uint32_t *rem = limbs(arena, m + 1);
     if (!rem) return OCC_MEMORY;
     occr_fill(rem, 0, (m + 1) * sizeof *rem);

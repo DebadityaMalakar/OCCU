@@ -7,13 +7,16 @@ import subprocess
 import sys
 
 
+SEED = 0x0CC0
+
+
 def quotient(a, b):
     magnitude = abs(a) // abs(b)
     return -magnitude if (a < 0) != (b < 0) else magnitude
 
 
 def samples():
-    rng = random.Random(0x0CC0)
+    rng = random.Random(SEED)
     for _ in range(480):
         a, b = (rng.getrandbits(rng.choice((4, 8, 12, 16, 24, 32, 64, 128, 512, 2048)))
                 * rng.choice((-1, 1)) for _ in range(2))
@@ -30,6 +33,20 @@ def samples():
     for bits in (2048, 2049, 3072, 4096):
         a, b = (rng.getrandbits(bits) | (1 << (bits - 1)) for _ in range(2))
         yield f"0x{a:x}*0x{b:x}", a * b
+    for bits in (32, 64, 96, 128, 127 * 32, 128 * 32, 129 * 32):
+        for delta in (-1, 0, 1):
+            value = (1 << bits) + delta
+            for literal in (str(value), hex(value), bin(value)):
+                yield f"({literal})-({value})", 0
+                yield f"-({literal})", -value
+            dense = (1 << (bits + 1)) - 1
+            yield f"{value} * {dense}", value * dense
+            yield f"{value} * -0x100000001", value * -0x100000001
+            yield f"{value} / {dense}", value // dense
+            yield f"(-{value}) % {dense}", -(value % dense)
+    yield "20001!", "error: execution limit exceeded"
+    yield "2^18446744073709551616", "error: execution limit exceeded"
+    yield "(-1)^18446744073709551617", -1
     for n in (0, 1, 20, 21, 40, 160, 400):
         yield f"{n}!", math.factorial(n)
     for expression, answer in (
@@ -46,6 +63,7 @@ def samples():
 
 def main():
     binary = Path(sys.argv[1] if len(sys.argv) > 1 else "build/occu").resolve()
+    print(f"Python integer oracle seed={SEED:#x}", flush=True)
     cases = list(samples())
     source = "\n".join(expression for expression, _ in cases) + "\n"
     for options in (("--mode", "native"), ("--mode", "hybrid"),
